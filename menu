@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# À la carte menu of CLI tools installed by this workstation setup playbook.
+# À la carte menu of CLI tools and aliases configured by this playbook.
 
 print_item() {
   local cmd="$1"
@@ -13,7 +13,17 @@ print_item() {
   printf "  [%s] %-22s %s\n" "$status" "$cmd" "$desc"
 }
 
+print_alias() {
+  local name="$1"
+  local target="$2"
+  local desc="$3"
+  printf "  %-14s -> %-18s %s\n" "$name" "$target" "$desc"
+}
+
 echo "=== Workstation CLI Menu ==="
+echo
+
+echo "--- Part 1: Installed Tools ---"
 echo
 
 echo "Editors & IDEs"
@@ -40,18 +50,40 @@ echo
 
 echo "CLI Tools & Viewers"
 print_item "just"       "Command runner (justfile)"
+print_item "wrkflw"     "Local GitHub Actions CI/CD runner"
 print_item "bat"        "Syntax-highlighted file viewer / pager"
+print_item "tldr"       "Simplified man pages (tealdeer)"
+print_item "delta"      "Syntax-highlighted git diff/show/log pager"
 print_item "tspin"      "tailspin log highlighter"
 print_item "btop"       "Interactive system monitor"
 print_item "macchina"   "Fast system information fetcher"
 print_item "fd"         "Fast find alternative (symlinked from fdfind)"
-print_item "zoxide"     "Smarter cd (initialized as cd / cdi)"
+print_item "fzf"        "Command-line fuzzy finder"
 print_item "ranger"     "Terminal file manager"
 print_item "convert"    "ImageMagick image manipulation (also: magick)"
 print_item "gs"         "Ghostscript PDF / PostScript processor"
+
+echo "CLI Tools with classic aliases"
+print_alias "eza"      "ls"  "Nicer ls"
+print_alias "zoxide"   "cd / cdi"  "Smarter cd (initialized as cd / cdi)"
 echo
 
 echo "Updaters"
 print_item "topgrade"             "Upgrade everything (apt, flatpak, rustup, cargo, nix, uv)"
 print_item "cargo-install-update" "Update installed cargo crates (cargo install-update -a)"
+echo
+
+echo "--- Part 2: Aliases, Wrappers & Symlinks ---"
+echo
+print_alias "cd / cdi"       "zoxide"              "Interactive shell override (scripts use POSIX cd)"
+print_alias "ls"             "eza"                 "Nicer ls" 
+print_alias "hx"             "~/bin/helix"         "Symlink to Helix Flathub wrapper"
+print_alias "helix"          "flatpak run ..."     "Wrapper for com.helix_editor.Helix"
+print_alias "fd"             "/usr/bin/fdfind"     "Symlink in ~/bin for Ubuntu/Pop!_OS fd-find"
+echo
+
+echo "--- Part 3: Config & Env ---"
+echo
+print_alias "EDITOR/VISUAL"  "hx"                  "Default terminal editor env vars"
+print_alias "core.pager"     "delta"               "~/.gitconfig pager (diff, show, log, add -p)"
 echo

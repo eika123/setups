@@ -228,6 +228,64 @@
             eval "$(zoxide init --cmd cd bash)"
           fi
 
+    - name: Alias ls to eza in ~/.bashrc
+      ansible.builtin.blockinfile:
+        path: "{{ target_home }}/.bashrc"
+        marker: "# {mark} ANSIBLE MANAGED BLOCK - eza"
+        create: true
+        mode: "0644"
+        block: |
+          if command -v eza >/dev/null 2>&1; then
+            alias ls='eza'
+          fi
+
+    # ------------------------------------------------------------------
+    # Git pager: git-delta
+    # ------------------------------------------------------------------
+    - name: Check if git-delta is already installed
+      ansible.builtin.stat:
+        path: "{{ target_home }}/.cargo/bin/delta"
+      register: delta_bin
+
+    - name: Install git-delta via cargo
+      ansible.builtin.command: "{{ target_home }}/.cargo/bin/cargo install git-delta"
+      args:
+        creates: "{{ target_home }}/.cargo/bin/delta"
+      when: not delta_bin.stat.exists
+
+    - name: Check if tealdeer (tldr) is already installed
+      ansible.builtin.stat:
+        path: "{{ target_home }}/.cargo/bin/tldr"
+      register: tldr_bin
+
+    - name: Install tealdeer (tldr) via cargo
+      ansible.builtin.command: "{{ target_home }}/.cargo/bin/cargo install tealdeer"
+      args:
+        creates: "{{ target_home }}/.cargo/bin/tldr"
+      when: not tldr_bin.stat.exists
+
+    - name: Check if wrkflw is already installed
+      ansible.builtin.stat:
+        path: "{{ target_home }}/.cargo/bin/wrkflw"
+      register: wrkflw_bin
+
+    - name: Install wrkflw via cargo
+      ansible.builtin.command: "{{ target_home }}/.cargo/bin/cargo install wrkflw"
+      args:
+        creates: "{{ target_home }}/.cargo/bin/wrkflw"
+      when: not wrkflw_bin.stat.exists
+
+    - name: Configure git-delta as default Git pager
+      community.general.git_config:
+        name: "{{ item.name }}"
+        value: "{{ item.value }}"
+        scope: global
+      loop:
+        - { name: core.pager, value: delta }
+        - { name: interactive.diffFilter, value: "delta --color-only" }
+        - { name: delta.navigate, value: "true" }
+        - { name: merge.conflictstyle, value: zdiff3 }
+
     # ------------------------------------------------------------------
     # Updaters: cargo-update & topgrade
     # ------------------------------------------------------------------
@@ -254,9 +312,9 @@
       when: not topgrade_bin.stat.exists
 
     # ------------------------------------------------------------------
-    # System tools: btop, ranger, imagemagick, ghostscript, fd-find
+    # System tools: btop, ranger, imagemagick, ghostscript, fd-find, eza, fzf
     # ------------------------------------------------------------------
-    - name: Install btop, ranger, imagemagick, ghostscript, and fd-find
+    - name: Install btop, ranger, imagemagick, ghostscript, fd-find, eza, and fzf
       ansible.builtin.apt:
         name:
           - btop
@@ -264,6 +322,8 @@
           - imagemagick
           - ghostscript
           - fd-find
+          - eza
+          - fzf
         state: present
       become: true
 
@@ -459,6 +519,9 @@
           if command -v zoxide >/dev/null 2>&1; then
             eval "$(zoxide init --cmd cd zsh)"
           fi
+          if command -v eza >/dev/null 2>&1; then
+            alias ls='eza'
+          fi
       when: zsh_check.rc == 0
 
     - name: Check if fish is installed
@@ -490,6 +553,9 @@
           set -gx VISUAL hx
           if type -q zoxide
             zoxide init --cmd cd fish | source
+          end
+          if type -q eza
+            alias ls='eza'
           end
       when: fish_check.rc == 0
 

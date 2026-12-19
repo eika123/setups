@@ -7,11 +7,11 @@ An idempotent Ansible playbook for setting up a sane Pop!_OS (Ubuntu/Debian) env
 - **Rust & Cargo**: Installed via `rustup` with `~/.cargo/bin` added to `PATH`
 - **Helix (`hx`)**: Installed from Flathub with a wrapper script in `~/bin/helix` (symlinked as `~/bin/hx`) and set as `EDITOR` / `VISUAL`
 - **Containers**: `podman` and `docker.io` (with the `docker` service enabled and current user added to the `docker` group)
-- **Command runner**: `just` (installed via `cargo`)
-- **File & log viewers**: `bat` (standalone via `cargo`, leaving `cat` and `less` untouched) and `tailspin` (`tspin`, via `cargo`)
+- **Command runner & CI/CD**: `just` and `wrkflw` (installed via `cargo`)
+- **File & log viewers**: `bat` (standalone via `cargo`, leaving `cat` and `less` untouched), `tailspin` (`tspin`, via `cargo`), `tealdeer` (`tldr`, via `cargo`), and `git-delta` (`delta`, via `cargo`, wired up as Git's pager)
 - **System updater**: `cargo-update` and `topgrade` (via `cargo`)
 - **CLI Menu**: [menu](menu) symlinked to `~/bin/menu` — run `menu` anytime to see the installed tools and their availability
-- **System tools**: `btop`, `ranger`, `imagemagick`, `ghostscript`, `fd-find` (via `apt`, with `fd` symlinked in `~/bin`), `macchina` and `zoxide` (via `cargo`, with `zoxide` replacing `cd` interactively)
+- **System tools**: `btop`, `ranger`, `imagemagick`, `ghostscript`, `fd-find`, `eza`, `fzf` (via `apt`, with `fd` symlinked in `~/bin` and `ls` aliased to `eza` interactively), `macchina` and `zoxide` (via `cargo`, with `zoxide` replacing `cd` interactively)
 - **Python tooling**: `uv` (via the official installer, added to `~/.local/bin`)
 - **Go**: Latest stable release from `go.dev` installed to `/usr/local/go`
 - **VS Code**: Installed from Microsoft's official `apt` repo, with Dev Containers (`ms-vscode-remote.remote-containers`), clangd (`llvm-vs-code-extensions.vscode-clangd`), and customizable `vscode_extensions`
