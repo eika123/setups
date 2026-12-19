@@ -18,6 +18,7 @@ An idempotent Ansible playbook for setting up a sane Pop!_OS (Ubuntu/Debian) env
 - **Antigravity CLI (`agy`)**: Installed via the official `antigravity.google/cli/install.sh` installer
 - **Nix**: Installed via the official multi-user daemon installer (`nixos.org/nix/install`)
 - **Desktop apps**: Steam, Spotify, Google Chrome, and Discord (via Flathub)
+- **Fish shell**: Installed from the official `ppa:fish-shell/release-4` PPA (as recommended on `fishshell.com`), with `fisher`, the `tide` v6 prompt, and `JetBrainsMono` + `Meslo` Nerd Fonts (`JetBrainsMono Nerd Font` set in VS Code's integrated terminal)
 - **Shell config**: Automatically adds `PATH` entries and `EDITOR`/`VISUAL` to `~/.bashrc`, plus `~/.zshrc` and `~/.config/fish/config.fish` if `zsh` or `fish` are installed
 
 ## Usage

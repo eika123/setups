@@ -494,6 +494,130 @@
         method: user
 
     # ------------------------------------------------------------------
+    # Fish shell (official PPA from fishshell.com for latest release)
+    # ------------------------------------------------------------------
+    - name: Add official fish shell PPA
+      ansible.builtin.apt_repository:
+        repo: ppa:fish-shell/release-4
+        state: present
+        update_cache: true
+      become: true
+
+    - name: Install fish shell
+      ansible.builtin.apt:
+        name: fish
+        state: present
+      become: true
+
+    - name: Check if fisher is already installed
+      ansible.builtin.stat:
+        path: "{{ target_home }}/.config/fish/functions/fisher.fish"
+      register: fisher_file
+
+    - name: Install fisher plugin manager for fish
+      ansible.builtin.command: >-
+        fish -c 'curl -sL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source && fisher install jorgebucaran/fisher'
+      args:
+        creates: "{{ target_home }}/.config/fish/functions/fisher.fish"
+      when: not fisher_file.stat.exists
+
+    - name: Check if tide prompt is already installed
+      ansible.builtin.stat:
+        path: "{{ target_home }}/.config/fish/functions/tide.fish"
+      register: tide_file
+
+    - name: Install tide prompt via fisher
+      ansible.builtin.command: fish -c 'fisher install IlanCosman/tide@v6'
+      args:
+        creates: "{{ target_home }}/.config/fish/functions/tide.fish"
+      when: not tide_file.stat.exists
+
+    # ------------------------------------------------------------------
+    # Nerd Font (JetBrainsMono) for tide prompt icons
+    # ------------------------------------------------------------------
+    - name: Check if JetBrainsMono Nerd Font is already installed
+      ansible.builtin.stat:
+        path: "{{ target_home }}/.local/share/fonts/JetBrainsMono"
+      register: nerdfont_dir
+
+    - name: Install JetBrainsMono Nerd Font
+      when: not nerdfont_dir.stat.exists
+      block:
+        - name: Ensure JetBrainsMono font directory exists
+          ansible.builtin.file:
+            path: "{{ target_home }}/.local/share/fonts/JetBrainsMono"
+            state: directory
+            mode: "0755"
+
+        - name: Download and extract JetBrainsMono Nerd Font
+          ansible.builtin.unarchive:
+            src: https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz
+            dest: "{{ target_home }}/.local/share/fonts/JetBrainsMono"
+            remote_src: true
+
+        - name: Refresh font cache
+          ansible.builtin.command: fc-cache -fv "{{ target_home }}/.local/share/fonts"
+          changed_when: true
+
+    # ------------------------------------------------------------------
+    # Nerd Font (Meslo) — great alternative for COSMIC Terminal
+    # ------------------------------------------------------------------
+    - name: Check if Meslo Nerd Font is already installed
+      ansible.builtin.stat:
+        path: "{{ target_home }}/.local/share/fonts/Meslo"
+      register: meslo_dir
+
+    - name: Install Meslo Nerd Font
+      when: not meslo_dir.stat.exists
+      block:
+        - name: Ensure Meslo font directory exists
+          ansible.builtin.file:
+            path: "{{ target_home }}/.local/share/fonts/Meslo"
+            state: directory
+            mode: "0755"
+
+        - name: Download and extract Meslo Nerd Font
+          ansible.builtin.unarchive:
+            src: https://github.com/ryanoasis/nerd-fonts/releases/latest/download/Meslo.tar.xz
+            dest: "{{ target_home }}/.local/share/fonts/Meslo"
+            remote_src: true
+
+        - name: Refresh font cache for Meslo
+          ansible.builtin.command: fc-cache -fv "{{ target_home }}/.local/share/fonts"
+          changed_when: true
+
+    - name: Ensure VS Code User config directory exists
+      ansible.builtin.file:
+        path: "{{ target_home }}/.config/Code/User"
+        state: directory
+        mode: "0755"
+
+    - name: Set terminal.integrated.fontFamily in VS Code settings.json
+      ansible.builtin.shell: |
+        python3 - <<'EOF'
+        import json, os
+
+        path = os.path.expanduser("~/.config/Code/User/settings.json")
+        data = {}
+        if os.path.exists(path):
+            with open(path, "r", encoding="utf-8") as f:
+                content = f.read().strip()
+                if content:
+                    data = json.loads(content)
+
+        key = "terminal.integrated.fontFamily"
+        val = "JetBrainsMono Nerd Font"
+        if data.get(key) != val:
+            data[key] = val
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=4)
+                f.write("\n")
+            print("CHANGED")
+        EOF
+      register: vscode_font_setting
+      changed_when: "'CHANGED' in vscode_font_setting.stdout"
+
+    # ------------------------------------------------------------------
     # Optional shell support: zsh and fish (if installed)
     # ------------------------------------------------------------------
     - name: Check if zsh is installed
