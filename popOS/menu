@@ -62,12 +62,14 @@ print_item "fzf"        "Command-line fuzzy finder"
 print_item "ranger"     "Terminal file manager"
 print_item "convert"    "ImageMagick image manipulation (also: magick)"
 print_item "gs"         "Ghostscript PDF / PostScript processor"
+echo
 
 
 echo "Modern Shells"
 print_item "fish"       "Friendly interactive shell (official PPA, fisher + tide)"
 print_alias "fish plugins"   "fisher"              "Fish plugin manager (jorgebucaran/fisher)"
 print_alias "fish prompt"    "tide v6"             "Prompt theme (run 'tide configure' to customize)"
+echo
 
 echo "CLI Tools with classic aliases"
 print_alias "eza"      "ls"  "Nicer ls"
