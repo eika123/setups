@@ -1,0 +1,498 @@
+---
+- name: Configure sane Pop!_OS workstation
+  hosts: localhost
+  connection: local
+  gather_facts: true
+
+  vars:
+    target_user: "{{ lookup('env', 'USER') }}"
+    target_home: "{{ lookup('env', 'HOME') }}"
+    vscode_extensions:
+      - ms-vscode-remote.remote-containers
+      - rust-lang.rust-analyzer
+      - golang.go
+      - ms-python.python
+      - nefrob.vscode-just-syntax
+      - eamodio.gitlens
+      - llvm-vs-code-extensions.vscode-clangd
+      - google.google-antigravity
+      - jnoortheen.nix-ide
+      
+
+  tasks:
+    - name: Install base prerequisites
+      ansible.builtin.apt:
+        name:
+          - build-essential
+          - clang
+          - clangd
+          - pkg-config
+          - libssl-dev
+          - curl
+          - git
+          - ca-certificates
+          - flatpak
+        state: present
+        update_cache: true
+      become: true
+
+    # ------------------------------------------------------------------
+    # Rust compiler & Cargo (via rustup)
+    # ------------------------------------------------------------------
+    - name: Check if cargo is already installed
+      ansible.builtin.stat:
+        path: "{{ target_home }}/.cargo/bin/cargo"
+      register: cargo_bin
+
+    - name: Install Rust toolchain via rustup
+      ansible.builtin.shell: |
+        curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path
+      args:
+        creates: "{{ target_home }}/.cargo/bin/cargo"
+      when: not cargo_bin.stat.exists
+
+    - name: Ensure cargo bin directory is in ~/.bashrc
+      ansible.builtin.lineinfile:
+        path: "{{ target_home }}/.bashrc"
+        line: 'export PATH="$HOME/.cargo/bin:$PATH"'
+        state: present
+        create: true
+        mode: "0644"
+
+    # ------------------------------------------------------------------
+    # Helix editor via Flathub + wrapper script in ~/bin
+    # ------------------------------------------------------------------
+    - name: Ensure Flathub remote is configured
+      community.general.flatpak_remote:
+        name: flathub
+        flatpakrepo_url: https://dl.flathub.org/repo/flathub.flatpakrepo
+        state: present
+        method: user
+
+    - name: Install Helix from Flathub
+      community.general.flatpak:
+        name: com.helix_editor.Helix
+        remote: flathub
+        state: present
+        method: user
+
+    - name: Ensure ~/bin directory exists
+      ansible.builtin.file:
+        path: "{{ target_home }}/bin"
+        state: directory
+        mode: "0755"
+
+    - name: Create Helix wrapper script in ~/bin/helix
+      ansible.builtin.copy:
+        dest: "{{ target_home }}/bin/helix"
+        mode: "0755"
+        content: |
+          #!/usr/bin/env bash
+          flatpak run com.helix_editor.Helix "$@"
+
+    - name: Symlink ~/bin/hx to ~/bin/helix
+      ansible.builtin.file:
+        src: "{{ target_home }}/bin/helix"
+        dest: "{{ target_home }}/bin/hx"
+        state: link
+
+    - name: Symlink menu script into ~/bin/menu
+      ansible.builtin.file:
+        src: "{{ playbook_dir }}/menu"
+        dest: "{{ target_home }}/bin/menu"
+        state: link
+
+    - name: Ensure ~/bin is in ~/.bashrc
+      ansible.builtin.lineinfile:
+        path: "{{ target_home }}/.bashrc"
+        line: 'export PATH="$HOME/bin:$PATH"'
+        state: present
+        create: true
+        mode: "0644"
+
+    - name: Set Helix as default EDITOR and VISUAL in ~/.bashrc
+      ansible.builtin.blockinfile:
+        path: "{{ target_home }}/.bashrc"
+        marker: "# {mark} ANSIBLE MANAGED BLOCK - default editor"
+        create: true
+        mode: "0644"
+        block: |
+          export EDITOR=hx
+          export VISUAL=hx
+
+    # ------------------------------------------------------------------
+    # Containers: Podman & Docker
+    # ------------------------------------------------------------------
+    - name: Install Podman
+      ansible.builtin.apt:
+        name: podman
+        state: present
+      become: true
+
+    - name: Check if Docker is already installed
+      ansible.builtin.command: which docker
+      register: docker_check
+      failed_when: false
+      changed_when: false
+
+    - name: Install docker.io if Docker is not already installed
+      ansible.builtin.apt:
+        name: docker.io
+        state: present
+      become: true
+      when: docker_check.rc != 0
+
+    - name: Ensure Docker service is enabled and running
+      ansible.builtin.systemd:
+        name: docker
+        enabled: true
+        state: started
+      become: true
+
+    - name: Add user to the docker group
+      ansible.builtin.user:
+        name: "{{ target_user }}"
+        groups: docker
+        append: true
+      become: true
+
+    # ------------------------------------------------------------------
+    # Command runner: just
+    # ------------------------------------------------------------------
+    - name: Check if just is already installed
+      ansible.builtin.stat:
+        path: "{{ target_home }}/.cargo/bin/just"
+      register: just_bin
+
+    - name: Install just via cargo
+      ansible.builtin.command: "{{ target_home }}/.cargo/bin/cargo install just"
+      args:
+        creates: "{{ target_home }}/.cargo/bin/just"
+      when: not just_bin.stat.exists
+
+    # ------------------------------------------------------------------
+    # Standalone CLI tools: bat, tailspin
+    # ------------------------------------------------------------------
+    - name: Check if bat is already installed
+      ansible.builtin.stat:
+        path: "{{ target_home }}/.cargo/bin/bat"
+      register: bat_bin
+
+    - name: Install bat via cargo
+      ansible.builtin.command: "{{ target_home }}/.cargo/bin/cargo install bat"
+      args:
+        creates: "{{ target_home }}/.cargo/bin/bat"
+      when: not bat_bin.stat.exists
+
+    - name: Check if tailspin is already installed
+      ansible.builtin.stat:
+        path: "{{ target_home }}/.cargo/bin/tspin"
+      register: tailspin_bin
+
+    - name: Install tailspin via cargo
+      ansible.builtin.command: "{{ target_home }}/.cargo/bin/cargo install tailspin"
+      args:
+        creates: "{{ target_home }}/.cargo/bin/tspin"
+      when: not tailspin_bin.stat.exists
+
+    - name: Check if macchina is already installed
+      ansible.builtin.stat:
+        path: "{{ target_home }}/.cargo/bin/macchina"
+      register: macchina_bin
+
+    - name: Install macchina via cargo
+      ansible.builtin.command: "{{ target_home }}/.cargo/bin/cargo install macchina"
+      args:
+        creates: "{{ target_home }}/.cargo/bin/macchina"
+      when: not macchina_bin.stat.exists
+
+    - name: Check if zoxide is already installed
+      ansible.builtin.stat:
+        path: "{{ target_home }}/.cargo/bin/zoxide"
+      register: zoxide_bin
+
+    - name: Install zoxide via cargo
+      ansible.builtin.command: "{{ target_home }}/.cargo/bin/cargo install zoxide"
+      args:
+        creates: "{{ target_home }}/.cargo/bin/zoxide"
+      when: not zoxide_bin.stat.exists
+
+    - name: Initialize zoxide (replacing cd) in ~/.bashrc
+      ansible.builtin.blockinfile:
+        path: "{{ target_home }}/.bashrc"
+        marker: "# {mark} ANSIBLE MANAGED BLOCK - zoxide"
+        create: true
+        mode: "0644"
+        block: |
+          if command -v zoxide >/dev/null 2>&1; then
+            eval "$(zoxide init --cmd cd bash)"
+          fi
+
+    # ------------------------------------------------------------------
+    # Updaters: cargo-update & topgrade
+    # ------------------------------------------------------------------
+    - name: Check if cargo-update is already installed
+      ansible.builtin.stat:
+        path: "{{ target_home }}/.cargo/bin/cargo-install-update"
+      register: cargo_update_bin
+
+    - name: Install cargo-update via cargo
+      ansible.builtin.command: "{{ target_home }}/.cargo/bin/cargo install cargo-update"
+      args:
+        creates: "{{ target_home }}/.cargo/bin/cargo-install-update"
+      when: not cargo_update_bin.stat.exists
+
+    - name: Check if topgrade is already installed
+      ansible.builtin.stat:
+        path: "{{ target_home }}/.cargo/bin/topgrade"
+      register: topgrade_bin
+
+    - name: Install topgrade via cargo
+      ansible.builtin.command: "{{ target_home }}/.cargo/bin/cargo install topgrade"
+      args:
+        creates: "{{ target_home }}/.cargo/bin/topgrade"
+      when: not topgrade_bin.stat.exists
+
+    # ------------------------------------------------------------------
+    # System tools: btop, ranger, imagemagick, ghostscript, fd-find
+    # ------------------------------------------------------------------
+    - name: Install btop, ranger, imagemagick, ghostscript, and fd-find
+      ansible.builtin.apt:
+        name:
+          - btop
+          - ranger
+          - imagemagick
+          - ghostscript
+          - fd-find
+        state: present
+      become: true
+
+    - name: Symlink ~/bin/fd to /usr/bin/fdfind
+      ansible.builtin.file:
+        src: /usr/bin/fdfind
+        dest: "{{ target_home }}/bin/fd"
+        state: link
+
+    # ------------------------------------------------------------------
+    # Python package manager: uv
+    # ------------------------------------------------------------------
+    - name: Check if uv is already installed
+      ansible.builtin.stat:
+        path: "{{ target_home }}/.local/bin/uv"
+      register: uv_bin
+
+    - name: Install uv via official installer
+      ansible.builtin.shell: |
+        curl -LsSf https://astral.sh/uv/install.sh | sh
+      args:
+        creates: "{{ target_home }}/.local/bin/uv"
+      when: not uv_bin.stat.exists
+
+    - name: Ensure ~/.local/bin is in ~/.bashrc
+      ansible.builtin.lineinfile:
+        path: "{{ target_home }}/.bashrc"
+        line: 'export PATH="$HOME/.local/bin:$PATH"'
+        state: present
+        create: true
+        mode: "0644"
+
+    # ------------------------------------------------------------------
+    # Go (latest stable from go.dev)
+    # ------------------------------------------------------------------
+    - name: Fetch latest Go version from go.dev
+      ansible.builtin.uri:
+        url: https://go.dev/VERSION?m=text
+        return_content: true
+      register: go_latest_raw
+      check_mode: false
+
+    - name: Set latest Go version fact
+      ansible.builtin.set_fact:
+        go_latest_version: "{{ go_latest_raw.content.splitlines()[0] | trim }}"
+
+    - name: Check currently installed Go version
+      ansible.builtin.command: /usr/local/go/bin/go version
+      register: go_installed
+      failed_when: false
+      changed_when: false
+      check_mode: false
+
+    - name: Install or upgrade Go from go.dev
+      when: go_installed.rc != 0 or go_latest_version not in go_installed.stdout
+      block:
+        - name: Remove existing /usr/local/go directory
+          ansible.builtin.file:
+            path: /usr/local/go
+            state: absent
+          become: true
+
+        - name: Download and extract latest Go release
+          ansible.builtin.unarchive:
+            src: "https://go.dev/dl/{{ go_latest_version }}.linux-amd64.tar.gz"
+            dest: /usr/local
+            remote_src: true
+          become: true
+
+    - name: Ensure /usr/local/go/bin is in ~/.bashrc
+      ansible.builtin.lineinfile:
+        path: "{{ target_home }}/.bashrc"
+        line: 'export PATH="/usr/local/go/bin:$PATH"'
+        state: present
+        create: true
+        mode: "0644"
+
+    # ------------------------------------------------------------------
+    # VS Code (official Microsoft apt repo) & extensions
+    # ------------------------------------------------------------------
+    - name: Check if VS Code is already installed
+      ansible.builtin.command: which code
+      register: code_check
+      failed_when: false
+      changed_when: false
+      check_mode: false
+
+    - name: Install VS Code from Microsoft apt repository
+      when: code_check.rc != 0
+      block:
+        - name: Ensure /etc/apt/keyrings directory exists
+          ansible.builtin.file:
+            path: /etc/apt/keyrings
+            state: directory
+            mode: "0755"
+          become: true
+
+        - name: Download Microsoft GPG key for VS Code
+          ansible.builtin.get_url:
+            url: https://packages.microsoft.com/keys/microsoft.asc
+            dest: /etc/apt/keyrings/microsoft.asc
+            mode: "0644"
+          become: true
+
+        - name: Add VS Code apt repository
+          ansible.builtin.apt_repository:
+            repo: "deb [arch=amd64 signed-by=/etc/apt/keyrings/microsoft.asc] https://packages.microsoft.com/repos/code stable main"
+            filename: vscode
+            state: present
+            update_cache: true
+          become: true
+
+        - name: Install VS Code
+          ansible.builtin.apt:
+            name: code
+            state: present
+          become: true
+
+    - name: Install VS Code extensions
+      ansible.builtin.command: "code --install-extension {{ item }}"
+      loop: "{{ vscode_extensions }}"
+      register: vscode_ext_result
+      changed_when: "'was successfully installed' in vscode_ext_result.stdout"
+      when: vscode_extensions | length > 0
+
+    # ------------------------------------------------------------------
+    # Antigravity CLI (agy)
+    # ------------------------------------------------------------------
+    - name: Check if Antigravity CLI is already installed
+      ansible.builtin.command: which agy
+      register: agy_check
+      failed_when: false
+      changed_when: false
+      check_mode: false
+
+    - name: Install Antigravity CLI via official installer
+      ansible.builtin.shell: |
+        curl -fsSL https://antigravity.google/cli/install.sh | bash
+      when: agy_check.rc != 0
+
+    # ------------------------------------------------------------------
+    # Nix package manager (official multi-user daemon installer)
+    # ------------------------------------------------------------------
+    - name: Check if Nix is already installed
+      ansible.builtin.stat:
+        path: /nix/var/nix/profiles/default/bin/nix
+      register: nix_bin
+
+    - name: Install Nix (multi-user daemon)
+      ansible.builtin.shell: |
+        curl --proto '=https' --tlsv1.2 -L https://nixos.org/nix/install | sh -s -- --daemon --yes
+      args:
+        creates: /nix/var/nix/profiles/default/bin/nix
+      when: not nix_bin.stat.exists
+
+    # ------------------------------------------------------------------
+    # Desktop apps via Flathub: Steam, Spotify, Google Chrome, Discord
+    # ------------------------------------------------------------------
+    - name: Install desktop apps from Flathub
+      community.general.flatpak:
+        name:
+          - com.valvesoftware.Steam
+          - com.spotify.Client
+          - com.google.Chrome
+          - com.discordapp.Discord
+        remote: flathub
+        state: present
+        method: user
+
+    # ------------------------------------------------------------------
+    # Optional shell support: zsh and fish (if installed)
+    # ------------------------------------------------------------------
+    - name: Check if zsh is installed
+      ansible.builtin.command: which zsh
+      register: zsh_check
+      failed_when: false
+      changed_when: false
+      check_mode: false
+
+    - name: Configure PATH and default editor in ~/.zshrc
+      ansible.builtin.blockinfile:
+        path: "{{ target_home }}/.zshrc"
+        marker: "# {mark} ANSIBLE MANAGED BLOCK - workstation setup"
+        create: true
+        mode: "0644"
+        block: |
+          export PATH="$HOME/.cargo/bin:$PATH"
+          export PATH="$HOME/bin:$PATH"
+          export PATH="$HOME/.local/bin:$PATH"
+          export PATH="/usr/local/go/bin:$PATH"
+          export EDITOR=hx
+          export VISUAL=hx
+          if command -v zoxide >/dev/null 2>&1; then
+            eval "$(zoxide init --cmd cd zsh)"
+          fi
+      when: zsh_check.rc == 0
+
+    - name: Check if fish is installed
+      ansible.builtin.command: which fish
+      register: fish_check
+      failed_when: false
+      changed_when: false
+      check_mode: false
+
+    - name: Ensure ~/.config/fish directory exists
+      ansible.builtin.file:
+        path: "{{ target_home }}/.config/fish"
+        state: directory
+        mode: "0755"
+      when: fish_check.rc == 0
+
+    - name: Configure PATH and default editor in ~/.config/fish/config.fish
+      ansible.builtin.blockinfile:
+        path: "{{ target_home }}/.config/fish/config.fish"
+        marker: "# {mark} ANSIBLE MANAGED BLOCK - workstation setup"
+        create: true
+        mode: "0644"
+        block: |
+          fish_add_path $HOME/.cargo/bin
+          fish_add_path $HOME/bin
+          fish_add_path $HOME/.local/bin
+          fish_add_path /usr/local/go/bin
+          set -gx EDITOR hx
+          set -gx VISUAL hx
+          if type -q zoxide
+            zoxide init --cmd cd fish | source
+          end
+      when: fish_check.rc == 0
+
+
+
+      

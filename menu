@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# À la carte menu of CLI tools installed by this workstation setup playbook.
+
+print_item() {
+  local cmd="$1"
+  local desc="$2"
+  local status=" "
+  if command -v "$cmd" >/dev/null 2>&1; then
+    status="x"
+  fi
+  printf "  [%s] %-22s %s\n" "$status" "$cmd" "$desc"
+}
+
+echo "=== Workstation CLI Menu ==="
+echo
+
+echo "Editors & IDEs"
+print_item "hx"         "Helix modal text editor (Flathub wrapper, default EDITOR)"
+print_item "helix"      "Helix Flathub wrapper (alias for hx)"
+print_item "code"       "Visual Studio Code"
+print_item "agy"        "Antigravity CLI"
+echo
+
+echo "Languages & Runtimes"
+print_item "rustc"      "Rust compiler"
+print_item "cargo"      "Rust package manager & build tool"
+print_item "go"         "Go compiler & toolchain"
+print_item "uv"         "Fast Python package & project manager"
+print_item "clang"      "C/C++ compiler"
+print_item "clangd"     "C/C++ language server"
+print_item "nix"        "Nix package manager"
+echo
+
+echo "Containers"
+print_item "docker"     "Docker CLI"
+print_item "podman"     "Podman daemonless container engine"
+echo
+
+echo "CLI Tools & Viewers"
+print_item "just"       "Command runner (justfile)"
+print_item "bat"        "Syntax-highlighted file viewer / pager"
+print_item "tspin"      "tailspin log highlighter"
+print_item "btop"       "Interactive system monitor"
+print_item "macchina"   "Fast system information fetcher"
+print_item "fd"         "Fast find alternative (symlinked from fdfind)"
+print_item "zoxide"     "Smarter cd (initialized as cd / cdi)"
+print_item "ranger"     "Terminal file manager"
+print_item "convert"    "ImageMagick image manipulation (also: magick)"
+print_item "gs"         "Ghostscript PDF / PostScript processor"
+echo
+
+echo "Updaters"
+print_item "topgrade"             "Upgrade everything (apt, flatpak, rustup, cargo, nix, uv)"
+print_item "cargo-install-update" "Update installed cargo crates (cargo install-update -a)"
+echo

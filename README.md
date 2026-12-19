@@ -1,0 +1,45 @@
+# Pop!_OS Workstation Setup (Ansible)
+
+An idempotent Ansible playbook for setting up a sane Pop!_OS (Ubuntu/Debian) environment.
+
+## Included
+- **Base tools**: `build-essential`, `clang`, `clangd`, `pkg-config`, `libssl-dev`, `curl`, `git`, `ca-certificates`, `flatpak`
+- **Rust & Cargo**: Installed via `rustup` with `~/.cargo/bin` added to `PATH`
+- **Helix (`hx`)**: Installed from Flathub with a wrapper script in `~/bin/helix` (symlinked as `~/bin/hx`) and set as `EDITOR` / `VISUAL`
+- **Containers**: `podman` and `docker.io` (with the `docker` service enabled and current user added to the `docker` group)
+- **Command runner**: `just` (installed via `cargo`)
+- **File & log viewers**: `bat` (standalone via `cargo`, leaving `cat` and `less` untouched) and `tailspin` (`tspin`, via `cargo`)
+- **System updater**: `cargo-update` and `topgrade` (via `cargo`)
+- **CLI Menu**: [menu](menu) symlinked to `~/bin/menu` — run `menu` anytime to see the installed tools and their availability
+- **System tools**: `btop`, `ranger`, `imagemagick`, `ghostscript`, `fd-find` (via `apt`, with `fd` symlinked in `~/bin`), `macchina` and `zoxide` (via `cargo`, with `zoxide` replacing `cd` interactively)
+- **Python tooling**: `uv` (via the official installer, added to `~/.local/bin`)
+- **Go**: Latest stable release from `go.dev` installed to `/usr/local/go`
+- **VS Code**: Installed from Microsoft's official `apt` repo, with Dev Containers (`ms-vscode-remote.remote-containers`), clangd (`llvm-vs-code-extensions.vscode-clangd`), and customizable `vscode_extensions`
+- **Antigravity CLI (`agy`)**: Installed via the official `antigravity.google/cli/install.sh` installer
+- **Nix**: Installed via the official multi-user daemon installer (`nixos.org/nix/install`)
+- **Desktop apps**: Steam, Spotify, Google Chrome, and Discord (via Flathub)
+- **Shell config**: Automatically adds `PATH` entries and `EDITOR`/`VISUAL` to `~/.bashrc`, plus `~/.zshrc` and `~/.config/fish/config.fish` if `zsh` or `fish` are installed
+
+## Usage
+
+Run the bootstrap script (installs Ansible and `community.general` if missing, then runs the playbook):
+
+```bash
+./bootstrap.sh
+```
+
+Any extra arguments are passed straight through to `ansible-playbook`, e.g.:
+
+```bash
+./bootstrap.sh --check
+```
+
+Or run Ansible directly if it's already installed:
+
+```bash
+ansible-playbook -i inventory.ini site.yml --ask-become-pass
+```
+
+## Customization
+- Update `helix_version` in [site.yml](site.yml) if you want a newer release.
+- Add more packages or dotfiles tasks to `site.yml` as needed.
