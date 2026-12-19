@@ -82,7 +82,6 @@ print_item "cargo-install-update" "Update installed cargo crates (cargo install-
 echo
 
 echo "--- Part 2: Aliases, Wrappers & Symlinks ---"
-echo
 print_alias "cd / cdi"       "zoxide"              "Interactive shell override (scripts use POSIX cd)"
 print_alias "ls"             "eza"                 "Nicer ls" 
 print_alias "hx"             "~/bin/helix"         "Symlink to Helix Flathub wrapper"
@@ -91,7 +90,6 @@ print_alias "fd"             "/usr/bin/fdfind"     "Symlink in ~/bin for Ubuntu/
 echo
 
 echo "--- Part 3: Config & Env ---"
-echo
 print_alias "EDITOR/VISUAL"  "hx"                  "Default terminal editor env vars"
 print_alias "core.pager"     "delta"               "~/.gitconfig pager (diff, show, log, add -p)"
 echo
