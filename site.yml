@@ -96,6 +96,20 @@
         dest: "{{ target_home }}/bin/hx"
         state: link
 
+    - name: Ensure Helix Flatpak config directory exists
+      ansible.builtin.file:
+        path: "{{ target_home }}/.var/app/com.helix_editor.Helix/config/helix"
+        state: directory
+        mode: "0755"
+
+    - name: Configure Helix theme (matching VS Code Ayu Mirage)
+      ansible.builtin.lineinfile:
+        path: "{{ target_home }}/.var/app/com.helix_editor.Helix/config/helix/config.toml"
+        regexp: '^theme\s*='
+        line: 'theme = "ayu_mirage"'
+        create: true
+        mode: "0644"
+
     - name: Symlink menu script into ~/bin/menu
       ansible.builtin.file:
         src: "{{ playbook_dir }}/menu"
