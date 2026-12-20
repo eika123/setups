@@ -491,6 +491,7 @@
         curl --proto '=https' --tlsv1.2 -L https://nixos.org/nix/install | sh -s -- --daemon --yes
       args:
         creates: /nix/var/nix/profiles/default/bin/nix
+      become: true
       when: not nix_bin.stat.exists
 
     # ------------------------------------------------------------------
@@ -508,14 +509,19 @@
         method: user
 
     # ------------------------------------------------------------------
-    # Fish shell (official PPA from fishshell.com for latest release)
+    # Fish shell (4.x is built into Pop!_OS 26.04+; PPA only for older releases)
     # ------------------------------------------------------------------
-    - name: Add official fish shell PPA
+    - name: Add official fish shell PPA (older releases without fish 4.x)
       ansible.builtin.apt_repository:
         repo: ppa:fish-shell/release-4
         state: present
         update_cache: true
       become: true
+      register: fish_ppa_result
+      retries: 5
+      delay: 5
+      until: fish_ppa_result is succeeded
+      when: ansible_facts['distribution_major_version'] | int < 26
 
     - name: Install fish shell
       ansible.builtin.apt:
