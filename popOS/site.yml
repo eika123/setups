@@ -7,6 +7,14 @@
   vars:
     target_user: "{{ lookup('env', 'USER') }}"
     target_home: "{{ lookup('env', 'HOME') }}"
+    post_install_warnings: []
+    cosmic_corner_radii:
+      radius_0: 0.0
+      radius_xs: 1.0
+      radius_s: 2.0
+      radius_m: 4.0
+      radius_l: 6.0
+      radius_xl: 8.0
     vscode_extensions:
       - ms-vscode-remote.remote-containers
       - rust-lang.rust-analyzer
@@ -17,6 +25,7 @@
       - llvm-vs-code-extensions.vscode-clangd
       - google.google-antigravity
       - jnoortheen.nix-ide
+      - vscodevim.vim
       
 
   tasks:
@@ -32,6 +41,7 @@
           - git
           - ca-certificates
           - flatpak
+          - util-linux-extra
         state: present
         update_cache: true
       become: true
@@ -156,6 +166,20 @@
       become: true
       when: docker_check.rc != 0
 
+    - name: Check if Docker Compose is already installed
+      ansible.builtin.command: docker compose version
+      register: docker_compose_check
+      failed_when: false
+      changed_when: false
+      check_mode: false
+
+    - name: Install docker-compose-v2 if Docker Compose is not already installed
+      ansible.builtin.apt:
+        name: docker-compose-v2
+        state: present
+      become: true
+      when: docker_compose_check.rc != 0
+
     - name: Ensure Docker service is enabled and running
       ansible.builtin.systemd:
         name: docker
@@ -169,6 +193,21 @@
         groups: docker
         append: true
       become: true
+      register: docker_group_result
+
+    - name: Check active groups in current session
+      ansible.builtin.command: id -nG
+      register: current_session_groups
+      changed_when: false
+      check_mode: false
+
+    - name: Queue warning if docker group is not active in current session
+      ansible.builtin.set_fact:
+        post_install_warnings: >-
+          {{ post_install_warnings + [
+            "User '" ~ target_user ~ "' is in the 'docker' group, but it is not active in this shell session yet. Run 'newgrp docker' for this terminal, or reboot so all sessions pick it up."
+          ] }}
+      when: docker_group_result.changed or ('docker' not in current_session_groups.stdout.split())
 
     # ------------------------------------------------------------------
     # Command runner: just
@@ -702,6 +741,41 @@
             alias ls='eza'
           end
       when: fish_check.rc == 0
+
+    # ------------------------------------------------------------------
+    # COSMIC desktop styling: sharper (crisp) corner radii
+    # ------------------------------------------------------------------
+    - name: Ensure COSMIC Dark theme v2 config directories exist
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ target_home }}/.config/cosmic/com.system76.CosmicTheme.Dark/v2"
+        - "{{ target_home }}/.config/cosmic/com.system76.CosmicTheme.Dark.Builder/v2"
+
+    - name: Set crisp corner radii for COSMIC Dark theme
+      ansible.builtin.copy:
+        dest: "{{ item }}"
+        mode: "0644"
+        content: |
+          (
+              radius_0: ({{ cosmic_corner_radii.radius_0 }}, {{ cosmic_corner_radii.radius_0 }}, {{ cosmic_corner_radii.radius_0 }}, {{ cosmic_corner_radii.radius_0 }}),
+              radius_xs: ({{ cosmic_corner_radii.radius_xs }}, {{ cosmic_corner_radii.radius_xs }}, {{ cosmic_corner_radii.radius_xs }}, {{ cosmic_corner_radii.radius_xs }}),
+              radius_s: ({{ cosmic_corner_radii.radius_s }}, {{ cosmic_corner_radii.radius_s }}, {{ cosmic_corner_radii.radius_s }}, {{ cosmic_corner_radii.radius_s }}),
+              radius_m: ({{ cosmic_corner_radii.radius_m }}, {{ cosmic_corner_radii.radius_m }}, {{ cosmic_corner_radii.radius_m }}, {{ cosmic_corner_radii.radius_m }}),
+              radius_l: ({{ cosmic_corner_radii.radius_l }}, {{ cosmic_corner_radii.radius_l }}, {{ cosmic_corner_radii.radius_l }}, {{ cosmic_corner_radii.radius_l }}),
+              radius_xl: ({{ cosmic_corner_radii.radius_xl }}, {{ cosmic_corner_radii.radius_xl }}, {{ cosmic_corner_radii.radius_xl }}, {{ cosmic_corner_radii.radius_xl }}),
+          )
+      loop:
+        - "{{ target_home }}/.config/cosmic/com.system76.CosmicTheme.Dark/v2/corner_radii"
+        - "{{ target_home }}/.config/cosmic/com.system76.CosmicTheme.Dark.Builder/v2/corner_radii"
+
+  post_tasks:
+    - name: Final warnings and reminders
+      ansible.builtin.debug:
+        msg: "{{ post_install_warnings }}"
+      when: post_install_warnings | length > 0
 
 
 
