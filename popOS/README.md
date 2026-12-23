@@ -13,7 +13,7 @@ An idempotent Ansible playbook for setting up a sane Pop!_OS (Ubuntu/Debian) env
 - **CLI Menu**: [menu](menu) symlinked to `~/bin/menu` — run `menu` anytime to see the installed tools and their availability
 - **System tools**: `btop`, `ranger`, `imagemagick`, `ghostscript`, `fd-find`, `eza`, `fzf` (via `apt`, with `fd` symlinked in `~/bin` and `ls` aliased to `eza` interactively), `macchina` and `zoxide` (via `cargo`, with `zoxide` replacing `cd` interactively)
 - **Python tooling**: `uv` (via the official installer, added to `~/.local/bin`)
-- **Go**: Latest stable release from `go.dev` installed to `/usr/local/go`
+- **Go**: Latest stable release from `go.dev` installed to `/usr/local/go`, plus `gopls` and `govulncheck` in `~/go/bin`
 - **VS Code**: Installed from Microsoft's official `apt` repo, with Dev Containers (`ms-vscode-remote.remote-containers`), clangd (`llvm-vs-code-extensions.vscode-clangd`), and customizable `vscode_extensions`
 - **Antigravity CLI (`agy`)**: Installed via the official `antigravity.google/cli/install.sh` installer
 - **Nix**: Installed via the official multi-user daemon installer (`nixos.org/nix/install`)
